@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DidUP • Portale Studente</title>
+  <style>
+    :root {
+      --bg: #f8fafc; --surface: #ffffff; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0;
+      --indigo: #4338ca; --ok: #15803d; --ok-bg: #dcfce7; --bad: #b91c1c; --bad-bg: #fee2e2;
+      --warn: #b45309; --warn-bg: #fef3c7; --radius: 14px; --shadow: 0 8px 24px rgba(15,23,42,.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--ink); min-height: 100vh; }
+    .topbar {
+      background: linear-gradient(90deg, #312e81, var(--indigo)); color: #fff; padding: 14px 20px;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 20;
+    }
+    select, .btn { border-radius: 10px; font-size: .86rem; font-weight: 700; }
+    select { padding: 8px 12px; border: none; color: var(--ink); background: #fff; }
+    .btn { padding: 8px 12px; border: none; cursor: pointer; background: #fff; color: var(--indigo); }
+    .wrap { max-width: 1040px; margin: 20px auto; padding: 0 16px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-weight: 700; font-size: .85rem; cursor: pointer; color: var(--muted); }
+    .tab.active { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+    .view { display: none; } .view.active { display: block; }
+    .kpis { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+    .kpi .num { font-size: 1.5rem; font-weight: 800; } .kpi .lbl { font-size: .78rem; color: var(--muted); font-weight: 600; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden; }
+    .card-h { padding: 14px 18px; border-bottom: 1px solid var(--line); font-weight: 800; font-size: .95rem; }
+    .card-b { padding: 16px 18px; }
+    .voto { display: inline-block; padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: .86rem; margin: 0 6px 6px 0; }
+    .v-ok { background: var(--ok-bg); color: var(--ok); } .v-bad { background: var(--bad-bg); color: var(--bad); }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .75rem; font-weight: 700; }
+    .b-ok { background: var(--ok-bg); color: var(--ok); } .b-bad { background: var(--bad-bg); color: var(--bad); } .b-warn { background: var(--warn-bg); color: var(--warn); }
+    .just-box { margin-top: 10px; padding: 12px; border-radius: 12px; background: #f8fafc; border: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .just-box input { flex: 1; min-width: 180px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; font-size: .88rem; }
+    .btn-just { padding: 9px 14px; border-radius: 10px; border: none; font-weight: 800; font-size: .85rem; cursor: pointer; background: var(--indigo); color: #fff; }
+    @media (max-width: 720px) { .kpis { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div><strong>DidUP Studente</strong> <span style="opacity:.8;font-size:.85rem;">• Accesso diretto</span></div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <select id="clsSel" onchange="fillStudents(); render();">
+        <option value="3F">3F</option><option value="2F">2F</option><option value="1F">1F</option>
+      </select>
+      <select id="stSel" onchange="render()"></select>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="tabs">
+      <button class="tab active" data-v="home" onclick="setView('home')">Riepilogo</button>
+      <button class="tab" data-v="voti" onclick="setView('voti')">Voti</button>
+      <button class="tab" data-v="compiti" onclick="setView('compiti')">Compiti & Diario</button>
+      <button class="tab" data-v="note" onclick="setView('note')">Note</button>
+      <button class="tab" data-v="circolari" onclick="setView('circolari')">Circolari</button>
+    </div>
+
+    <section id="view-home" class="view active">
+      <div class="kpis">
+        <div class="kpi"><div class="num" id="kAvg">-</div><div class="lbl">Media generale</div></div>
+        <div class="kpi"><div class="num" id="kAtt">-</div><div class="lbl">Stato oggi</div></div>
+        <div class="kpi"><div class="num" id="kNotes">0</div><div class="lbl">Note ricevute</div></div>
+      </div>
+      <div class="card">
+        <div class="card-h">Stato presenza e giustificazione famiglia</div>
+        <div class="card-b" id="justArea"></div>
+      </div>
+      <div class="card"><div class="card-h">Ultimi voti</div><div class="card-b" id="homeGrades"></div></div>
+    </section>
+
+    <section id="view-voti" class="view">
+      <div class="card"><div class="card-h">Dettaglio valutazioni</div><div class="card-b" id="votiBox"></div></div>
+    </section>
+
+    <section id="view-compiti" class="view">
+      <div class="card"><div class="card-h">Compiti e lezioni della classe</div><div class="card-b" id="compitiBox"></div></div>
+    </section>
+
+    <section id="view-note" class="view">
+      <div class="card"><div class="card-h">Note disciplinari e di merito</div><div class="card-b" id="noteBox"></div></div>
+    </section>
+
+    <section id="view-circolari" class="view">
+      <div class="card"><div class="card-h">Circolari della Dirigenza</div><div class="card-b" id="circBox"></div></div>
+    </section>
+  </main>
+
+<script>
+  const KEY = "didup_suite_v3";
+  const ch = ("BroadcastChannel" in window) ? new BroadcastChannel("didup_suite_v3_ch") : null;
+  function loadDB() {
+    return JSON.parse(localStorage.getItem(KEY) || "null") || { students:{"3F":[],"2F":[],"1F":[]}, lessons:{"3F":[],"2F":[],"1F":[]}, notes:{"3F":[],"2F":[],"1F":[]}, circulars:[] };
+  }
+  let db = loadDB();
+  function saveDB() { localStorage.setItem(KEY, JSON.stringify(db)); if (ch) ch.postMessage({type:"update"}); render(); }
+  if (ch) ch.onmessage = () => { db = loadDB(); render(); };
+  window.addEventListener("storage", e => { if (e.key === KEY) { db = loadDB(); render(); } });
+  setInterval(() => { db = loadDB(); render(); }, 1000);
+
+  function setView(v){
+    document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id==="view-"+v));
+    document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.v===v));
+  }
+  function fillStudents(){
+    const c = document.getElementById("clsSel").value;
+    const list = db.students[c] || [];
+    const sel = document.getElementById("stSel");
+    const prev = sel.value;
+    sel.innerHTML = list.map(s=>`<option value="${s.id}">${s.name}</option>`).join("");
+    const ricci = list.find(s=>s.name==="Ricci Francesco");
+    if (prev && list.some(s=>String(s.id)===prev)) sel.value = prev;
+    else if (ricci) sel.value = ricci.id;
+  }
+  function signJustification(stId, cls) {
+    const reason = (document.getElementById("justReason")?.value || "").trim() || "Motivi di famiglia";
+    const s = (db.students[cls] || []).find(x => x.id === stId);
+    if (!s) return;
+    s.justified = true;
+    s.justNote = reason;
+    s.justBy = "Famiglia";
+    s.justDate = new Date().toLocaleDateString("it-IT");
+    saveDB();
+  }
+  function ackCirc(id, name){
+    const ci = (db.circulars||[]).find(x=>x.id===id);
+    if (!ci) return;
+    ci.acks = ci.acks || [];
+    if (!ci.acks.includes(name)) ci.acks.push(name);
+    saveDB();
+  }
+  function render(){
+    const c = document.getElementById("clsSel").value;
+    const list = db.students[c] || [];
+    const s = list.find(x=>String(x.id)===document.getElementById("stSel").value) || list[0];
+    if (!s) return;
+
+    const avg = s.grades.length ? (s.grades.reduce((a,b)=>a+b.val,0)/s.grades.length).toFixed(2) : "-";
+    document.getElementById("kAvg").textContent = avg;
+    document.getElementById("kAtt").textContent = s.status==="P"?"Presente":s.status==="A"?"Assente":"Ritardo";
+    const myNotes = (db.notes[c]||[]).filter(n=>n.stId===s.id);
+    document.getElementById("kNotes").textContent = myNotes.length;
+
+    const justArea = document.getElementById("justArea");
+    if (s.status === "P") {
+      justArea.innerHTML = `<span class="badge b-ok">Presente</span> <span style="color:var(--muted);font-size:.86rem;">Nessuna assenza o ritardo da giustificare.</span>`;
+    } else if (s.justified) {
+      justArea.innerHTML = `<span class="badge b-ok">✓ Giustificata (${s.justBy || "Famiglia"})</span> <span style="font-size:.88rem;">${s.justNote || "Motivi di famiglia"} <small style="color:var(--muted);">(${s.justDate || "oggi"})</small></span>`;
+    } else {
+      justArea.innerHTML = `
+        <span class="badge ${s.status === "A" ? "b-bad" : "b-warn"}">${s.status === "A" ? "Assenza da giustificare" : "Ritardo da giustificare"}</span>
+        <div class="just-box">
+          <input id="justReason" placeholder="Motivo (es. Visita medica, motivi familiari)..." />
+          <button class="btn-just" onclick="signJustification(${s.id}, '${c}')">Firma giustificazione</button>
+        </div>`;
+    }
+
+    const chips = s.grades.map(g=>`<span class="voto ${g.val>=6?"v-ok":"v-bad"}">${g.val} • ${g.subj} (${g.kind}) — ${g.note} <small>${g.date}</small></span>`).join("") || `<span style="color:var(--muted);">Nessun voto registrato.</span>`;
+    document.getElementById("homeGrades").innerHTML = chips;
+    document.getElementById("votiBox").innerHTML = chips;
+
+    const les = db.lessons[c] || [];
+    document.getElementById("compitiBox").innerHTML = les.map(l=>`
+      <div style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;">
+        <strong>${l.hour} • ${l.subj}</strong> <small style="color:var(--muted);">(${l.date})</small>
+        <div style="margin-top:4px;">${l.topic||""}</div>
+        ${l.hw?`<div style="margin-top:4px;color:var(--indigo);font-weight:700;">Compiti: ${l.hw}</div>`:""}
+      </div>
+    `).join("") || `<span style="color:var(--muted);">Nessuna lezione.</span>`;
+
+    document.getElementById("noteBox").innerHTML = myNotes.map(n=>`
+      <div style="padding:10px 12px;border:1px solid var(--line);border-left:4px solid ${n.kind.includes("merito")?"var(--ok)":"var(--bad)"};border-radius:10px;margin-bottom:8px;">
+        <strong>${n.kind}</strong> <small style="color:var(--muted);">(${n.date} • ${n.by})</small><div>${n.text}</div>
+      </div>
+    `).join("") || `<span style="color:var(--muted);">Nessuna nota.</span>`;
+
+    document.getElementById("circBox").innerHTML = (db.circulars||[]).map(ci=>{
+      const read = (ci.acks||[]).includes(s.name);
+      return `<div style="padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;">
+        <strong>${ci.title}</strong> <small style="color:var(--muted);">(${ci.date})</small>
+        <div style="margin:6px 0;">${ci.body}</div>
+        ${read ? `<span class="badge b-ok">✓ Confermata da ${s.name}</span>` : `<button class="btn" style="border:1px solid var(--line);" onclick="ackCirc(${ci.id},'${s.name.replace(/'/g,"\\'")}')">Conferma lettura</button>`}
+      </div>`;
+    }).join("");
+  }
+  fillStudents();
+  render();
+</script>
+</body>
+</html>

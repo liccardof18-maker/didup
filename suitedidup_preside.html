@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DidUP • Portale Preside</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --ink: #0f172a;
+      --muted: #64748b; --line: #e2e8f0; --navy: #1e3a8a; --gold: #b45309; --gold-bg: #fef3c7;
+      --ok: #15803d; --ok-bg: #dcfce7; --bad: #b91c1c; --bad-bg: #fee2e2; --info: #1d4ed8; --info-bg: #dbeafe;
+      --radius: 12px; --shadow: 0 8px 24px rgba(15,23,42,.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--ink); min-height: 100vh; }
+    .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: linear-gradient(135deg, #172554, #0f172a); }
+    .login-card { width: 100%; max-width: 400px; background: var(--surface); border-radius: 16px; padding: 28px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: .76rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; }
+    .field input, .field select, .field textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: .92rem; }
+    .btn { border: none; border-radius: 10px; padding: 10px 14px; font-weight: 700; font-size: .86rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-ghost { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); }
+    .app { display: none; min-height: 100vh; grid-template-columns: 250px 1fr; }
+    .sidebar { background: #172554; color: #dbeafe; padding: 18px 14px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh; }
+    .nav-btn { width: 100%; text-align: left; background: transparent; border: none; color: #bfdbfe; padding: 10px 12px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .nav-btn.active { background: #fff; color: var(--navy); font-weight: 800; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--line); padding: 12px 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; position: sticky; top: 0; z-index: 20; }
+    .topbar select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; font-weight: 700; }
+    .content { padding: 20px 22px; max-width: 1280px; width: 100%; margin: 0 auto; }
+    .view { display: none; } .view.active { display: block; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+    .kpi .num { font-size: 1.5rem; font-weight: 800; } .kpi .lbl { font-size: .78rem; color: var(--muted); font-weight: 600; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 16px; overflow: hidden; }
+    .card-h { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .card-h h2 { font-size: 1rem; } .card-b { padding: 16px 18px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th { background: var(--surface-2); color: var(--muted); font-size: .74rem; text-transform: uppercase; padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    .badge { display: inline-flex; padding: 3px 8px; border-radius: 999px; font-size: .74rem; font-weight: 700; }
+    .b-ok { background: var(--ok-bg); color: var(--ok); } .b-bad { background: var(--bad-bg); color: var(--bad); } .b-gold { background: var(--gold-bg); color: var(--gold); } .b-info { background: var(--info-bg); color: var(--info); }
+    .toast { position: fixed; right: 20px; bottom: 20px; background: #0f172a; color: #fff; padding: 11px 16px; border-radius: 10px; font-size: .85rem; opacity: 0; transition: .2s; pointer-events: none; }
+    .toast.show { opacity: 1; }
+    @media (max-width: 960px) { .app { grid-template-columns: 1fr; } .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; } .kpis { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="login-wrap" id="loginWrap">
+    <form class="login-card" onsubmit="doLogin(event)">
+      <h1 style="font-size:1.25rem;margin-bottom:4px;">DidUP Dirigenza</h1>
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:16px;">Accesso Dirigente Scolastico</p>
+      <div class="field"><label>Utente</label><input id="uIn" required /></div>
+      <div class="field"><label>Password</label><input id="pIn" type="password" required /></div>
+      <button class="btn btn-navy" style="width:100%;justify-content:center;">Entra in Presidenza</button>
+    </form>
+  </div>
+
+  <div class="app" id="app">
+    <aside class="sidebar">
+      <div style="font-weight:800;padding:6px 8px 14px;border-bottom:1px solid rgba(255,255,255,.15);margin-bottom:6px;">DidUP • Preside</div>
+      <button class="nav-btn active" data-v="istituto" onclick="setView('istituto')">🏛️ Istituto</button>
+      <button class="nav-btn" data-v="presenze" onclick="setView('presenze')">👥 Presenze & Giustifiche</button>
+      <button class="nav-btn" data-v="scrutini" onclick="setView('scrutini')">📊 Scrutini</button>
+      <button class="nav-btn" data-v="circolari" onclick="setView('circolari')">📌 Circolari</button>
+      <button class="nav-btn" data-v="disciplina" onclick="setView('disciplina')">⚠️ Disciplina</button>
+      <button class="btn btn-ghost" style="margin-top:auto;" onclick="location.reload()">Esci</button>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select id="clsSel" onchange="render()">
+            <option value="3F">Classe 3F</option>
+            <option value="2F">Classe 2F</option>
+            <option value="1F">Classe 1F</option>
+          </select>
+          <span class="badge b-gold">PRESIDENZA.IC</span>
+        </div>
+        <button class="btn btn-navy" id="lockBtn" onclick="toggleLock()">Blocca voti scrutinio</button>
+      </header>
+
+      <main class="content">
+        <section id="view-istituto" class="view active">
+          <div class="kpis">
+            <div class="kpi"><div class="num" id="kTot">54</div><div class="lbl">Alunni totali</div></div>
+            <div class="kpi"><div class="num" id="kPres">0</div><div class="lbl">Presenti oggi</div></div>
+            <div class="kpi"><div class="num" id="kAss">0</div><div class="lbl">Assenti oggi</div></div>
+            <div class="kpi"><div class="num" id="kLes">0</div><div class="lbl">Ore firmate</div></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h2>Quadro classi in tempo reale</h2></div>
+            <div class="table-wrap"><table><thead><tr><th>Classe</th><th>Presenti</th><th>Assenti</th><th>Ritardi</th><th>Firme</th><th>Note</th></tr></thead><tbody id="sumBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="view-presenze" class="view">
+          <div class="card">
+            <div class="card-h"><h2>Controllo assenze e giustificazioni • <span class="cLbl">3F</span></h2></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Alunno</th><th>Stato</th><th>Giustificazione</th><th>Motivo e data</th></tr></thead>
+                <tbody id="presBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="view-scrutini" class="view">
+          <div class="card">
+            <div class="card-h"><h2>Tabellone scrutinio • <span class="cLbl">3F</span></h2></div>
+            <div class="table-wrap"><table><thead><tr><th>Alunno</th><th>Voti</th><th>Media</th><th>Esito</th></tr></thead><tbody id="scrBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="view-circolari" class="view">
+          <div class="card">
+            <div class="card-h"><h2>Emetti circolare ufficiale</h2></div>
+            <div class="card-b">
+              <div class="field"><label>Titolo</label><input id="cTitle" placeholder="Es. Circ. n. 13 — Assemblea d'Istituto" /></div>
+              <div class="field"><label>Testo</label><textarea id="cBody" rows="2" placeholder="Contenuto rivolto a docenti e famiglie..."></textarea></div>
+              <button class="btn btn-navy" onclick="sendCirc()">Pubblica e sincronizza</button>
+            </div>
+          </div>
+          <div class="card"><div class="card-h"><h2>Circolari e conferme lettura</h2></div><div class="card-b" id="cList"></div></div>
+        </section>
+
+        <section id="view-disciplina" class="view">
+          <div class="card"><div class="card-h"><h2>Note emesse • <span class="cLbl">3F</span></h2></div><div class="card-b" id="dList"></div></div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+<script>
+  const KEY = "didup_suite_v3";
+  const ch = ("BroadcastChannel" in window) ? new BroadcastChannel("didup_suite_v3_ch") : null;
+  function loadDB() {
+    return JSON.parse(localStorage.getItem(KEY) || "null") || { lockedGrades:false, students:{"3F":[],"2F":[],"1F":[]}, lessons:{"3F":[],"2F":[],"1F":[]}, notes:{"3F":[],"2F":[],"1F":[]}, circulars:[] };
+  }
+  let db = loadDB();
+  function saveDB(msg) { localStorage.setItem(KEY, JSON.stringify(db)); if (ch) ch.postMessage({type:"update"}); render(); if (msg) toast(msg); }
+  if (ch) ch.onmessage = () => { db = loadDB(); render(); };
+  window.addEventListener("storage", e => { if (e.key === KEY) { db = loadDB(); render(); } });
+  function toast(m){ const el=document.getElementById("toast"); el.textContent=m; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2000); }
+  function doLogin(e){ e.preventDefault(); document.getElementById("loginWrap").style.display="none"; document.getElementById("app").style.display="grid"; render(); }
+  function setView(v){ document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id==="view-"+v)); document.querySelectorAll(".nav-btn").forEach(x=>x.classList.toggle("active",x.dataset.v===v)); }
+  function toggleLock(){ db.lockedGrades = !db.lockedGrades; saveDB(db.lockedGrades ? "Voti bloccati per scrutinio" : "Voti sbloccati"); }
+  function sendCirc(){
+    const t = document.getElementById("cTitle").value.trim(), b = document.getElementById("cBody").value.trim();
+    if (!t || !b) return alert("Compila titolo e testo.");
+    db.circulars.unshift({ id:Date.now(), title:t, body:b, date:new Date().toLocaleDateString("it-IT"), acks:[] });
+    document.getElementById("cTitle").value=""; document.getElementById("cBody").value="";
+    saveDB("Circolare inviata a docenti e studenti");
+  }
+  function render(){
+    const c = document.getElementById("clsSel").value;
+    document.querySelectorAll(".cLbl").forEach(e=>e.textContent=c);
+    document.getElementById("lockBtn").textContent = db.lockedGrades ? "Sblocca voti scrutinio" : "Blocca voti scrutinio";
+    let tot=0,pTot=0,aTot=0,lTot=0;
+    document.getElementById("sumBody").innerHTML = ["3F","2F","1F"].map(cl=>{
+      const st=db.students[cl]||[], p=st.filter(x=>x.status==="P").length, a=st.filter(x=>x.status==="A").length, r=st.filter(x=>x.status==="R").length;
+      const f=(db.lessons[cl]||[]).length, n=(db.notes[cl]||[]).length;
+      tot+=st.length; pTot+=p; aTot+=a; lTot+=f;
+      return `<tr><td><strong>${cl}</strong></td><td>${p}</td><td>${a}</td><td>${r}</td><td>${f}</td><td>${n}</td></tr>`;
+    }).join("");
+    document.getElementById("kTot").textContent=tot; document.getElementById("kPres").textContent=pTot; document.getElementById("kAss").textContent=aTot; document.getElementById("kLes").textContent=lTot;
+
+    const list = db.students[c] || [];
+    document.getElementById("presBody").innerHTML = list.map(s=>{
+      const stBadge = s.status==="P" ? `<span class="badge b-ok">Presente</span>` : s.status==="A" ? `<span class="badge b-bad">Assente</span>` : `<span class="badge b-gold">Ritardo</span>`;
+      const jBadge = s.status==="P" ? "—" : s.justified ? `<span class="badge b-info">✓ Giustificata (${s.justBy || "OK"})</span>` : `<span class="badge b-bad">Da giustificare</span>`;
+      const jTxt = s.justified ? `${s.justNote || "Motivi di famiglia"} <small style="color:var(--muted);">(${s.justDate || "oggi"})</small>` : "—";
+      return `<tr><td><strong>${s.name}</strong></td><td>${stBadge}</td><td>${jBadge}</td><td>${jTxt}</td></tr>`;
+    }).join("");
+
+    document.getElementById("scrBody").innerHTML = list.map(s=>{
+      const avgN = s.grades.length ? s.grades.reduce((a,b)=>a+b.val,0)/s.grades.length : null;
+      const esito = avgN===null ? `<span class="badge b-gold">In corso</span>` : avgN>=6 ? `<span class="badge b-ok">Sufficiente</span>` : `<span class="badge b-bad">Insufficienza</span>`;
+      return `<tr><td><strong>${s.name}</strong></td><td>${s.grades.map(g=>g.val).join(", ")||"—"}</td><td><strong>${avgN!==null?avgN.toFixed(2):"-"}</strong></td><td>${esito}</td></tr>`;
+    }).join("");
+
+    document.getElementById("cList").innerHTML = (db.circulars||[]).map(ci=>`
+      <div style="padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;">
+        <strong>${ci.title}</strong> <small style="color:var(--muted);">(${ci.date})</small>
+        <div style="margin:4px 0;">${ci.body}</div>
+        <span class="badge b-ok">Letta da: ${(ci.acks||[]).join(", ") || "nessuno ancora"}</span>
+      </div>
+    `).join("");
+
+    document.getElementById("dList").innerHTML = (db.notes[c]||[]).map(n=>`
+      <div style="padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:10px;margin-bottom:8px;">
+        <strong>${n.student}</strong> • ${n.kind} <small style="color:var(--muted);">(${n.date})</small><div>${n.text}</div>
+      </div>
+    `).join("") || `<span style="color:var(--muted);">Nessuna nota.</span>`;
+  }
+</script>
+</body>
+</html>
